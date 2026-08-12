@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="五十字">
+<meta name="theme-color" content="#F3EEE2">
+<title>五十字 — 続きを書く</title>
+<style>
+:root{
+  --paper:#F3EEE2;        /* 原稿用紙の地 */
+  --paper-2:#EAE3D3;      /* 一段沈んだ紙 */
+  --rule:#3A5B7A;         /* 罫線の藍 */
+  --rule-soft:#3a5b7a33;
+  --ink:#191713;          /* 墨 */
+  --ink-soft:#191713a0;
+  --shu:#B23A2E;          /* 朱筆（未達の印） */
+  --ok:#2F6B4F;           /* 達成 */
+  --serif: "Hiragino Mincho ProN","YuMincho","Yu Mincho",serif;
+  --sans: -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;
+  --fs:17px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#16181D; --paper-2:#1D2027;
+    --rule:#6E8FB0; --rule-soft:#6e8fb033;
+    --ink:#E8E3D8; --ink-soft:#e8e3d8a0;
+    --shu:#E0705F; --ok:#6FBF95;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--paper); color:var(--ink);
+  font-family:var(--sans);
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:680px;margin:0 auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:14px;min-height:100%}
+
+/* ── 見出し ── */
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+  border-bottom:1px solid var(--rule-soft);padding-bottom:8px}
+h1{font-family:var(--serif);font-size:20px;font-weight:600;letter-spacing:.28em;margin:0}
+.stats{font-size:11.5px;color:var(--ink-soft);font-variant-numeric:tabular-nums;text-align:right;line-height:1.5}
+
+/* ── 前回までの本文 ── */
+.prev-head{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--ink-soft);letter-spacing:.1em}
+.prev{
+  background:var(--paper-2);border:1px solid var(--rule-soft);border-radius:2px;
+  padding:12px 14px;max-height:34vh;overflow-y:auto;
+  font-family:var(--serif);font-size:var(--fs);line-height:2;white-space:pre-wrap;word-break:break-word;
+  color:var(--ink-soft);-webkit-overflow-scrolling:touch;
+}
+.prev.empty{color:var(--ink-soft);font-family:var(--sans);font-size:13px;line-height:1.8}
+
+/* ── 執筆欄 ── */
+.editor-label{font-size:11.5px;color:var(--ink-soft);letter-spacing:.1em}
+textarea{
+  width:100%;min-height:34vh;resize:vertical;
+  background:transparent;color:var(--ink);
+  border:none;border-top:2px solid var(--rule);border-bottom:1px solid var(--rule-soft);
+  padding:14px 2px;
+  font-family:var(--serif);font-size:var(--fs);line-height:2;
+  outline:none;
+}
+textarea::placeholder{color:var(--ink-soft);opacity:.55}
+
+/* ── 署名要素：原稿用紙50マス ── */
+.masu{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;
+  border:1px solid var(--rule);padding:2px;background:var(--rule-soft)}
+.masu i{aspect-ratio:1/1;background:var(--paper);display:block;
+  transition:background .18s ease}
+.masu i.on{background:var(--rule)}
+.masu.done i.on{background:var(--ok)}
+@media (prefers-reduced-motion: reduce){.masu i{transition:none}}
+
+.meter{display:flex;align-items:baseline;justify-content:space-between;font-size:12px;font-variant-numeric:tabular-nums}
+.meter .n{font-family:var(--serif);font-size:15px}
+.meter .msg{color:var(--shu)}
+.meter .msg.ok{color:var(--ok)}
+
+/* ── 操作 ── */
+button{font-family:var(--sans);font-size:15px;border-radius:2px;border:1px solid var(--rule);
+  background:transparent;color:var(--ink);padding:14px;width:100%;}
+button:disabled{opacity:.38}
+#save{background:var(--rule);color:var(--paper);border-color:var(--rule);font-weight:600;letter-spacing:.15em}
+#save:disabled{background:transparent;color:var(--ink);border-style:dashed}
+button:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
+.tools{display:flex;gap:8px}
+.tools button{font-size:12px;padding:9px;color:var(--ink-soft);border-color:var(--rule-soft)}
+/* ── 本日分・完了 ── */
+#done{border:1px solid var(--rule);border-top-width:3px;padding:22px 18px;text-align:center;background:var(--paper-2)}
+#done .seal{font-family:var(--serif);font-size:22px;letter-spacing:.3em;color:var(--ok);margin:0 0 6px}
+#done .fig{font-family:var(--serif);font-size:13px;color:var(--ink-soft);font-variant-numeric:tabular-nums;line-height:1.9;margin:0 0 18px}
+#done .again{display:inline-block;margin-top:14px;font-size:12px;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px}
+.hint{font-size:12px;color:var(--ink-soft);margin:10px 0 0;line-height:1.7}
+[hidden]{display:none !important}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));
+  background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:2px;font-size:13px;
+  opacity:0;pointer-events:none;transition:opacity .25s}
+.toast.show{opacity:1}
+.note{font-size:11px;color:var(--ink-soft);line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>五十字</h1>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <div>
+    <div class="prev-head"><span>これまでの原稿</span><span id="tail-toggle" role="button" tabindex="0">全文/末尾</span></div>
+    <div class="prev empty" id="prev"></div>
+  </div>
+
+  <div id="done" hidden>
+    <p class="seal">本日分、了</p>
+    <p class="fig" id="done-fig"></p>
+    <button id="close">閉じる</button>
+    <p class="hint" id="close-hint" hidden>画面下端から上へスワイプして戻ってください。</p>
+    <a class="again" id="again" role="button" tabindex="0">それでも書き足す</a>
+  </div>
+
+  <div id="work">
+    <div class="editor-label">続きを書く</div>
+    <textarea id="draft" placeholder="ここから続き。五十字埋まるまで、保存はできません。" autocapitalize="sentences" spellcheck="false"></textarea>
+
+    <div style="margin-top:14px">
+      <div class="masu" id="masu" aria-hidden="true"></div>
+      <div class="meter">
+        <span class="n"><span id="count">0</span> / 50 字</span>
+        <span class="msg" id="msg">あと50字</span>
+      </div>
+    </div>
+
+    <button id="save" disabled style="margin-top:14px">原稿に綴じる</button>
+  </div>
+
+  <div class="tools">
+    <button id="export">テキストで書き出す</button>
+    <button id="share">全文を共有</button>
+  </div>
+
+  <p class="note">下書きは打つそばから端末内に控えています。保存先はこの端末のブラウザ内だけなので、週に一度は書き出して控えを取ってください。</p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  var MIN = 50;                          // ← 必要字数。変えるならここ
+  var K_BODY='gj_body', K_DRAFT='gj_draft', K_LOG='gj_log';
+
+  var $=function(id){return document.getElementById(id)};
+  var prev=$('prev'), ta=$('draft'), save=$('save'), masu=$('masu'),
+      cnt=$('count'), msg=$('msg'), stats=$('stats'), toast=$('toast');
+  var showTail=true;
+
+  function get(k,d){ try{ var v=localStorage.getItem(k); return v===null?d:v; }catch(e){ return d } }
+  function set(k,v){ try{ localStorage.setItem(k,v) }catch(e){ flash('保存領域に書き込めません。プライベートブラウズを解除してください。') } }
+  function count(s){ return s.replace(/\s/g,'').length }
+  function flash(t){ toast.textContent=t; toast.classList.add('show'); setTimeout(function(){toast.classList.remove('show')},2200) }
+
+  for(var i=0;i<MIN;i++) masu.appendChild(document.createElement('i'));
+  var cells=masu.querySelectorAll('i');
+
+  function log(){ try{ return JSON.parse(get(K_LOG,'[]')) }catch(e){ return [] } }
+  function today(){ var d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate() }
+
+  function streak(){
+    var days={}; log().forEach(function(e){ days[e.d]=1 });
+    var n=0, d=new Date();
+    for(;;){ var k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+      if(days[k]){ n++; d.setDate(d.getDate()-1) }
+      else if(n===0 && k===today()){ d.setDate(d.getDate()-1) }   // 今日未執筆でも昨日までは数える
+      else break; }
+    return n;
+  }
+
+  function renderPrev(){
+    var body=get(K_BODY,'');
+    if(!body){ prev.className='prev empty'; prev.textContent='まだ一行もありません。ここが最初の一行になります。'; return }
+    prev.className='prev';
+    prev.textContent = showTail && body.length>600 ? '…' + body.slice(-600) : body;
+    prev.scrollTop=prev.scrollHeight;
+  }
+
+  function renderStats(){
+    var body=get(K_BODY,''), s=streak();
+    stats.innerHTML='通算 '+count(body).toLocaleString()+' 字<br>連続 '+s+' 日';
+  }
+
+  function renderMeter(){
+    var n=count(ta.value), filled=Math.min(n,MIN);
+    for(var i=0;i<MIN;i++) cells[i].classList.toggle('on', i<filled);
+    masu.classList.toggle('done', n>=MIN);
+    cnt.textContent=n;
+    if(n>=MIN){ msg.textContent='綴じられます'; msg.className='msg ok'; save.disabled=false }
+    else{ msg.textContent='あと'+(MIN-n)+'字'; msg.className='msg'; save.disabled=true }
+  }
+
+  ta.value=get(K_DRAFT,'');
+  ta.addEventListener('input',function(){ set(K_DRAFT,ta.value); renderMeter() });
+
+  save.addEventListener('click',function(){
+    var d=ta.value.trim(); if(count(d)<MIN) return;
+    var body=get(K_BODY,'');
+    set(K_BODY, body ? body+'\n\n'+d : d);
+    var l=log(); l.push({d:today(),c:count(d)}); set(K_LOG,JSON.stringify(l));
+    ta.value=''; set(K_DRAFT,'');
+    renderPrev(); renderStats(); renderMeter(); showDone();
+    flash('本日分 '+count(d)+' 字を綴じました');
+  });
+
+  /* ── 本日分・完了 ── */
+  function todayChars(){ var n=0; log().forEach(function(e){ if(e.d===today()) n+=e.c }); return n }
+  function doneToday(){ return todayChars()>0 }
+
+  function showDone(){
+    $('done-fig').innerHTML='本日 '+todayChars()+' 字　／　連続 '+streak()+' 日<br>通算 '+count(get(K_BODY,'')).toLocaleString()+' 字';
+    $('done').hidden=false; $('work').hidden=true; $('close-hint').hidden=true;
+  }
+  function showWork(){ $('done').hidden=true; $('work').hidden=false; setTimeout(function(){ta.focus()},250) }
+
+  $('again').addEventListener('click',showWork);
+  $('close').addEventListener('click',function(){
+    window.close();                                  // ホーム画面アプリでは効かないことがある
+    setTimeout(function(){
+      if(history.length>1) history.back();
+      else $('close-hint').hidden=false;
+    },120);
+  });
+
+  $('tail-toggle').addEventListener('click',function(){ showTail=!showTail; renderPrev() });
+
+  $('export').addEventListener('click',function(){
+    var all=(get(K_BODY,'')+(ta.value?'\n\n[未保存]\n'+ta.value:'')).trim();
+    if(!all){ flash('書き出す原稿がありません'); return }
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([all],{type:'text/plain;charset=utf-8'}));
+    a.download='novel_'+today()+'.txt'; a.click();
+  });
+
+  $('share').addEventListener('click',function(){
+    var all=get(K_BODY,''); if(!all){ flash('共有する原稿がありません'); return }
+    if(navigator.share) navigator.share({title:'原稿',text:all}).catch(function(){});
+    else if(navigator.clipboard) navigator.clipboard.writeText(all).then(function(){flash('全文をコピーしました')});
+  });
+
+  window.addEventListener('beforeunload',function(e){
+    var n=count(ta.value);
+    if(n>0 && n<MIN){ e.preventDefault(); e.returnValue='' }
+  });
+
+  renderPrev(); renderStats(); renderMeter();
+  if(doneToday() && !ta.value) showDone();
+  else if(!ta.value) setTimeout(function(){ ta.focus() },350);
+})();
+</script>
+</body>
+</html>
